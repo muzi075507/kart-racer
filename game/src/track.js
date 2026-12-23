@@ -1,23 +1,41 @@
 // Track building: a closed loop of segments with curves and hills,
-// in three named scenery zones — Sunset Cove Sprint, Neon Alley Nights
-// and Cinder Peak Caldera. Each segment carries roadside props, item
-// boxes and hazards.
+// in six named scenery zones (anchors: MAP 1/6 Sunset Cove seaside,
+// MAP 2/6 Sahara desert, MAP 3/6 Emerald Forest, MAP 4/6 Glacier Pass,
+// MAP 5/6 Cinder Peak volcano, MAP 6/6 Neon Alley). Each segment
+// carries roadside props, item boxes and hazards.
 
 export const SEG_LEN = 200;          // world units per segment
 export const RUMBLE = 3;             // segments per rumble stripe
 export const ROAD_W = 2100;          // half-width of the road
 export const LANES = 3;
 
+// Six themed maps around one loop: seaside, desert, forest, glacier,
+// volcano, neon night market. bg = AI-painted backdrop (null = procedural).
 export const ZONES = [
-  { name: 'Sunset Cove Sprint', sky: ['#2b1055', '#7597de', '#ff9a8b', '#ffd194'], sun: '#ffe9b0',
-    groundA: '#2e8b6e', groundB: '#27805f', sand: '#f6c177', sea: '#2ec4b6',
-    roadA: '#4a4a55', roadB: '#454550', rumbleA: '#ef476f', rumbleB: '#fff3e2', lane: '#ffe9b0' },
-  { name: 'Neon Alley Nights', sky: ['#050510', '#0d1030', '#1d1440', '#3a1c5e'], sun: '#f4f6ff',
-    groundA: '#232946', groundB: '#121629', sand: '#1c1c34', sea: '#0a1a3a',
-    roadA: '#2c2c3c', roadB: '#282836', rumbleA: '#ff70a6', rumbleB: '#70d6ff', lane: '#a5f3fc' },
-  { name: 'Cinder Peak Caldera', sky: ['#160a2e', '#3b1155', '#7c2d4e', '#ff8500'], sun: '#ffd60a',
-    groundA: '#2b2d42', groundB: '#23253a', sand: '#4a1942', sea: '#ff8500',
-    roadA: '#1d1d28', roadB: '#191924', rumbleA: '#ff8500', rumbleB: '#ffd60a', lane: '#ffd60a' },
+  { /* MAP 1/6 seaside */ name: 'Sunset Cove Sprint', theme: 'seaside', bg: 'assets/bg-sunset.jpg',
+    sky: ['#2a0a5e', '#6d6fe0', '#ff7e67', '#ffd166'], sun: '#fff3b0', hills: ['#6d28a8', '#4c1d95'], accent: '#ff2e88',
+    groundA: '#00a878', groundB: '#00916e', sand: '#ffd166', sea: '#00c2a8',
+    roadA: '#3d405b', roadB: '#353850', rumbleA: '#ff2e88', rumbleB: '#fff3e2', lane: '#ffe66d' },
+  { /* MAP 2/6 desert */ name: 'Sahara Dune Dash', theme: 'desert', bg: null,
+    sky: ['#3b0764', '#d6336c', '#ff7b00', '#ffe29a'], sun: '#fff3c4', hills: ['#c2410c', '#9a3412'], accent: '#ffd60a',
+    groundA: '#f4a259', groundB: '#ee964b', sand: '#ffd166', sea: '#f4a259',
+    roadA: '#5c4033', roadB: '#52382c', rumbleA: '#ef233c', rumbleB: '#fff3e2', lane: '#fff7cc' },
+  { /* MAP 3/6 forest */ name: 'Emerald Forest Run', theme: 'forest', bg: null,
+    sky: ['#062e5e', '#0e7490', '#22c55e', '#ecfccb'], sun: '#fff7cc', hills: ['#166534', '#14532d'], accent: '#a3e635',
+    groundA: '#16a34a', groundB: '#15803d', sand: '#a16207', sea: '#0e7490',
+    roadA: '#44403c', roadB: '#3d3833', rumbleA: '#facc15', rumbleB: '#f5f0e6', lane: '#fef9c3' },
+  { /* MAP 4/6 glacier */ name: 'Glacier Pass GP', theme: 'glacier', bg: null, stars: true,
+    sky: ['#020617', '#1e3a8a', '#0284c7', '#bae6fd'], sun: '#f4f6ff', hills: ['#38bdf8', '#2563eb'], accent: '#34d399',
+    groundA: '#f0f9ff', groundB: '#e0f2fe', sand: '#bae6fd', sea: '#38bdf8',
+    roadA: '#155e75', roadB: '#164e63', rumbleA: '#22d3ee', rumbleB: '#ffffff', lane: '#ffffff' },
+  { /* MAP 5/6 volcano */ name: 'Cinder Peak Caldera', theme: 'volcano', bg: 'assets/bg-cinder.jpg',
+    sky: ['#12002e', '#4c0519', '#9d0208', '#ff8500'], sun: '#ffd60a', hills: ['#581c87', '#2e1065'], accent: '#ff8500',
+    groundA: '#312e4a', groundB: '#26243d', sand: '#6d28d9', sea: '#ff8500',
+    roadA: '#17141f', roadB: '#120f18', rumbleA: '#ff8500', rumbleB: '#ffd60a', lane: '#ffd60a' },
+  { /* MAP 6/6 neon */ name: 'Neon Alley Nights', theme: 'neon', bg: 'assets/bg-neon.jpg', stars: true,
+    sky: ['#030014', '#1e1b4b', '#4c1d95', '#831843'], sun: '#f4f6ff', hills: ['#312e81', '#1e1b4b'], accent: '#22d3ee',
+    groundA: '#2e2a5e', groundB: '#1e1b4b', sand: '#4c1d95', sea: '#0a1a3a',
+    roadA: '#1f1f38', roadB: '#1a1a30', rumbleA: '#ff2e88', rumbleB: '#22d3ee', lane: '#a5f3fc' },
 ];
 
 const CURVE = { NONE: 0, EASY: 2, MED: 4, HARD: 6 };
@@ -70,7 +88,8 @@ export function rng(seed) {
 
 export function buildTrack() {
   segments = [];
-  // Zone 0 — Sunset Cove Sprint: grid, pier straights, lighthouse bend
+  // Geometry A — grid, pier straights, lighthouse bend (zones are
+  // assigned by loop fraction below: MAP 1/6..6/6 each take 1/6)
   addStraight(25);
   addCurve(LENGTH.MED, CURVE.EASY, HILL.LOW);
   addSCurves();
@@ -78,26 +97,29 @@ export function buildTrack() {
   addStraight();
   addHill(LENGTH.MED, HILL.HIGH);
   addCurve(LENGTH.MED, -CURVE.HARD, -HILL.LOW);
-  // Zone 1 — Neon Alley Nights: alley esses and a hard hairpin
+  // Geometry B — esses and a hard hairpin
   addCurve(LENGTH.MED, CURVE.MED, HILL.NONE);
   addSCurves();
   addCurve(LENGTH.LONG, -CURVE.HARD, HILL.LOW);
   addStraight();
   addHill(LENGTH.MED, HILL.MED);
   addCurve(LENGTH.MED, CURVE.HARD, -HILL.MED);
-  // Zone 2 — Cinder Peak Caldera: switchback climb, rim sweep home
+  // Geometry C — switchback climb, rim sweep home
   addCurve(LENGTH.LONG, CURVE.EASY, HILL.HIGH);
   addSCurves();
   addCurve(LENGTH.MED, -CURVE.MED, -HILL.LOW);
   addDownhill(60);
 
   const total = segments.length;
-  const zoneOf = i => (i < total * 0.36 ? 0 : i < total * 0.68 ? 1 : 2);
+  const zoneOf = i => Math.min(ZONES.length - 1, Math.floor(i / total * ZONES.length));
   const rand = rng(20261223);
   const propsByZone = [
     ['palm', 'palm', 'sign', 'rock', 'umbrella', 'palm', 'billboard'],
-    ['lamp', 'building', 'lamp', 'neon', 'building', 'sign'],
+    ['cactus', 'rock', 'cactus', 'sign', 'dune', 'cactus', 'billboard'],
+    ['oak', 'pine', 'oak', 'mushroom', 'pine', 'sign', 'cabin'],
+    ['pine', 'crystal', 'snowman', 'pine', 'crystal', 'sign', 'cabin'],
     ['basalt', 'emberpine', 'basalt', 'rock', 'sign', 'emberpine'],
+    ['lamp', 'building', 'lamp', 'neon', 'building', 'sign'],
   ];
   for (let n = 0; n < total; n++) {
     const seg = segments[n];
@@ -118,11 +140,21 @@ export function buildTrack() {
   }
   // landmarks
   const put = (frac, type, offset) => segments[Math.floor(total * frac) % total].sprites.push({ type, offset, seed: 0.5 });
-  put(0.10, 'lighthouse', -3.2); put(0.30, 'ferris', 3.4);
-  put(0.48, 'tower', -3.0); put(0.62, 'neonarch', 0);
-  put(0.815, 'volcano', -3.1); put(0.92, 'basalt', -2.4); put(0.005, 'arch', 0);
+  // mega landmarks: one colossal set piece per zone side, seen from afar
+  put(0.045, 'megalighthouse', -3.3); put(0.115, 'megaferris', 3.5);
+  put(0.205, 'pyramid', -3.6); put(0.275, 'colossus', 3.4);
+  put(0.375, 'worldtree', -3.5); put(0.445, 'worldtree', 3.8);
+  put(0.545, 'crystalcluster', -3.3); put(0.605, 'crystalcluster', 3.6);
+  put(0.705, 'megavolcano', -3.6); put(0.765, 'lavafall', 3.4);
+  put(0.875, 'neontower', -3.4); put(0.935, 'neontower', 3.5);
+  put(0.86, 'neonarch', 0); put(0.005, 'arch', 0);
   // striped banner gantries over the road (sparse, purely decorative)
   for (const f of [0.16, 0.34, 0.52, 0.70, 0.88]) put(f, 'gantry', 0);
+  // checker gate strips where each themed map begins
+  for (let zi = 1; zi < ZONES.length; zi++) {
+    const at = Math.floor(total * zi / ZONES.length);
+    for (let k = 0; k < 3; k++) segments[(at + k) % total].checker = true;
+  }
   return segments;
 }
 
