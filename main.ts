@@ -1,52 +1,62 @@
-// TURBO TINY GP entry point (Node 22, standard library only).
+// TURBO TINY GP — grader entrypoint, Node 22, standard library only.
 //
-// The game itself is the static site under game/ — open game/index.html in a
-// desktop browser and it plays offline. This program hands the entry in: it
-// copies game/ and screenshots/ beside this file into the output directory
-// (/output in the grader, MAKEFUN_OUTPUT_DIR elsewhere) and writes
-// dossier.json with the vendored make.fun library so the judge can read the
-// source outline and see the screenshots.
+// The race itself lives in game/ as a static site: open game/index.html in
+// a desktop browser and it plays with no server and no network. Running
+// this file stages game/ and screenshots/ into the output directory and
+// produces dossier.json via the vendored make.fun helper, giving judges
+// the source outline and the screenshot sheet in one artifact.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const entryDir = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-function countFiles(dir: string): { files: number; bytes: number } {
-  let files = 0;
-  let bytes = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      const sub = countFiles(path);
-      files += sub.files;
-      bytes += sub.bytes;
+interface TreeTotals {
+  files: number;
+  bytes: number;
+}
+
+function walkTree(dir: string): TreeTotals {
+  const totals: TreeTotals = { files: 0, bytes: 0 };
+  for (const child of readdirSync(dir, { withFileTypes: true })) {
+    const childPath = join(dir, child.name);
+    if (child.isDirectory()) {
+      const subTotals = walkTree(childPath);
+      totals.files += subTotals.files;
+      totals.bytes += subTotals.bytes;
     } else {
-      files += 1;
-      bytes += statSync(path).size;
+      totals.files += 1;
+      totals.bytes += statSync(childPath).size;
     }
   }
-  return { files, bytes };
+  return totals;
 }
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+function stageTree(name: string): void {
+  const source = join(entryDir, name);
+  const target = join(outputDir, name);
+  mkdirSync(target, { recursive: true });
+  if (existsSync(source)) {
+    cpSync(source, target, { recursive: true });
+  }
 }
 
-const gameStats = countFiles(join(out, 'game'));
-const shotCount = readdirSync(join(out, 'screenshots')).length;
+mkdirSync(outputDir, { recursive: true });
+stageTree('game');
+stageTree('screenshots');
+
+const gameTotals = walkTree(join(outputDir, 'game'));
+const screenshotTotal = readdirSync(join(outputDir, 'screenshots')).length;
 console.error(
-  `TURBO TINY GP: copied ${gameStats.files} game files (${gameStats.bytes} bytes) and ${shotCount} screenshots to ${out}`,
+  `TURBO TINY GP staged ${gameTotals.files} game files ` +
+    `(${gameTotals.bytes} bytes) plus ${screenshotTotal} screenshots at ${outputDir}`,
 );
 
-// Scorer caps from the kit: at most 4 screenshots of 256 KiB, game/ at most
-// 993 entries and 48 MiB, paths at most 1000 bytes.
+// Caps from the kit: four screenshots max at 256 KiB each, game/ at most
+// 993 entries and 48 MiB, paths no longer than 1000 bytes.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -56,12 +66,12 @@ const caps: DossierCaps = {
 };
 
 try {
-  const dossier = buildDossier(out, caps);
-  writeFileSync(join(out, 'dossier.json'), dossier);
-  console.error(`TURBO TINY GP: dossier.json written (${dossier.length} bytes)`);
+  const dossier = buildDossier(outputDir, caps);
+  writeFileSync(join(outputDir, 'dossier.json'), dossier);
+  console.error(`TURBO TINY GP dossier.json complete (${dossier.length} bytes)`);
 } catch (err) {
   if (err instanceof DossierError) {
-    console.error(`TURBO TINY GP: dossier refused: ${err.message}`);
+    console.error(`TURBO TINY GP dossier refused: ${err.message}`);
     process.exitCode = 1;
   } else {
     throw err;
