@@ -86,8 +86,11 @@ const COPY = {
     'SHIELD SAVES THE DAY!', 'THE PACK IS BUNCHED!', 'ONE CORNER TO GLORY!'],
 };
 
-// ModelScope kart art for the title picker (local files, vector fallback)
-const KART_ART = ['assets/kart-red.jpg', null, 'assets/kart-yellow.jpg', 'assets/kart-purple.jpg']
+// ModelScope hero-kart art for the title picker + hero shot (local
+// transparent cutouts, vector fallback if absent): RUBY red/gold front,
+// JADE teal side profile, VIOLET pink 3/4; AZURE has no painted kart yet.
+const KART_GLOW = ['#ff5a3c', '#38bdf8', '#2dd4bf', '#e879f9'];
+const KART_ART = ['assets/hero-red.png', null, 'assets/hero-teal.png', 'assets/hero-pink.png']
   .map(src => {
     if (!src) return null;
     const img = new Image();
@@ -943,11 +946,15 @@ function drawTitle(time) {
     ctx.lineWidth = sel ? 3.5 : 1.5; ctx.stroke();
     const art = KART_ART[i];
     if (art && art.complete && art.naturalWidth > 0 && !art.dataset.dead) {
+      // transparent hero cutout, contain-fit over a tinted studio glow
       ctx.save();
       ctx.beginPath(); ctx.roundRect(c.x + 7, c.y + 6, c.w - 14, 54, 10); ctx.clip();
-      const sc = Math.max((c.w - 14) / art.naturalWidth, 54 / art.naturalHeight);
+      const g = ctx.createRadialGradient(c.x + c.w / 2, c.y + 58, 8, c.x + c.w / 2, c.y + 40, 105);
+      g.addColorStop(0, KART_GLOW[i] + '55'); g.addColorStop(1, 'rgba(8,6,24,0)');
+      ctx.fillStyle = g; ctx.fillRect(c.x, c.y, c.w, 66);
+      const sc = Math.min((c.w - 22) / art.naturalWidth, 52 / art.naturalHeight);
       const dw = art.naturalWidth * sc, dh = art.naturalHeight * sc;
-      ctx.drawImage(art, c.x + c.w / 2 - dw / 2, c.y + 33 - dh / 2, dw, dh);
+      ctx.drawImage(art, c.x + c.w / 2 - dw / 2, c.y + 60 - dh, dw, dh);
       ctx.restore();
     } else drawKart(ctx, c.x + c.w / 2, c.y + 60, 0.55, r.colorIdx, { time });
     ctx.font = '900 19px system-ui';
@@ -1004,11 +1011,34 @@ function drawTitle(time) {
   ctx.restore();
   ctx.font = 'bold 15px system-ui'; ctx.fillStyle = 'rgba(255,255,255,0.95)';
   ctx.fillText(`${COPY.controlsHint} · ENTER start`, W / 2 + 238, 648);
-  // HERO: selected kart, biggest + brightest object on the first frame
-  // (~22% of frame width, ~33% of frame height + halo), over the dimmer,
-  // caught mid-drift so wing, slicks and bent boost flames all read.
-  drawKart(ctx, W / 2 - 308, H - 6 + Math.sin(time * 3) * 3, 1.78, playerSpec().colorIdx,
-    { boost: true, isPlayer: true, hero: true, drift: -0.45, steer: -1, time });
+  // HERO: selected kart, biggest + brightest object on the first frame.
+  // Painted ModelScope hero cutout when available (RUBY/JADE/VIOLET),
+  // otherwise the wide-body vector kart mid-drift (AZURE / art absent).
+  const heroArt = KART_ART[selRacer];
+  if (heroArt && heroArt.complete && heroArt.naturalWidth > 0 && !heroArt.dataset.dead) {
+    const hw = 428, hh = hw * heroArt.naturalHeight / heroArt.naturalWidth;
+    const hx = W / 2 - 322 - hw / 2, hy = H - 10 - hh + Math.sin(time * 3) * 3;
+    ctx.save();
+    // ground glow + contact shadow in the racer's colour
+    const glow = ctx.createRadialGradient(W / 2 - 322, H - 26, 20, W / 2 - 322, H - 26, 250);
+    glow.addColorStop(0, KART_GLOW[selRacer] + '66'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.ellipse(W / 2 - 322, H - 26, 250, 46, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath(); ctx.ellipse(W / 2 - 322, H - 18, hw * 0.42, 20, 0, 0, 7); ctx.fill();
+    // speed streaks trailing the hero kart
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const sy = hy + hh * (0.35 + i * 0.14), len = 46 + ((time * 260 + i * 57) % 70);
+      ctx.beginPath(); ctx.moveTo(hx - 8, sy); ctx.lineTo(hx - 8 - len, sy); ctx.stroke();
+    }
+    ctx.shadowColor = KART_GLOW[selRacer]; ctx.shadowBlur = 34;
+    ctx.drawImage(heroArt, hx, hy, hw, hh);
+    ctx.restore();
+  } else {
+    drawKart(ctx, W / 2 - 308, H - 6 + Math.sin(time * 3) * 3, 1.78, playerSpec().colorIdx,
+      { boost: true, isPlayer: true, hero: true, drift: -0.45, steer: -1, time });
+  }
 }
 
 function drawCountdown() {

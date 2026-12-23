@@ -33,8 +33,10 @@ pass you.
 
 Open `game/index.html` in a desktop browser (or serve `game/` with any static
 server). No build step, no network — sprites are drawn with code, three
-zone backdrops and the title-screen kart art are local AI-painted
-images (procedural/vector fallback if absent), and
+zone backdrops and the title-screen hero karts (Ruby's red/gold,
+Jade's teal, Violet's pink — transparent cutouts on the picker cards
+and as the big hero shot) are local AI-painted images
+(procedural/vector fallback if absent), and
 every sound is synthesized.
 
 On the title screen, pick your racer (**←/→** or click — Ruby the
